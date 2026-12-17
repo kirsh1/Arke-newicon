@@ -1,8 +1,8 @@
 //! The icons, from arke-ui, plus the colored place icon, which draws a plain folder as the file
 //! list does (`explorer::kind_icon`).
 
-use arke_core::filetype::FileKind;
 pub(crate) use arke_ui::assets::{Assets, Icon, RING_TRACK, ring_arc};
+use arke_ui::file_art::FolderArt;
 use gpui::{AnyElement, Hsla, IntoElement, ParentElement, Pixels, Styled, div, svg};
 
 use crate::theme;
@@ -58,8 +58,19 @@ pub(crate) fn drive_icon(
 /// folder; any other icon is a plain line in `color`. For the sidebar, Home and Ctrl+T; menus and
 /// settings keep one-color line icons.
 pub(crate) fn tinted(icon: Icon, size: Pixels, color: impl Into<Hsla>) -> AnyElement {
-    if icon == Icon::Folder {
-        return crate::explorer::kind_icon(FileKind::Folder, size);
+    let modern_folder = match icon {
+        Icon::Folder => Some(FolderArt::Default),
+        Icon::KfDocuments => Some(FolderArt::Documents),
+        Icon::KfDownload => Some(FolderArt::Downloads),
+        Icon::KfPictures => Some(FolderArt::Pictures),
+        Icon::KfMusic => Some(FolderArt::Music),
+        Icon::KfVideos => Some(FolderArt::Videos),
+        Icon::KfDesktop => Some(FolderArt::Favorites),
+        Icon::Cloud => Some(FolderArt::Cloud),
+        _ => None,
+    };
+    if let Some(art) = modern_folder {
+        return crate::file_icons::folder(art, size);
     }
     let layer = |icon: Icon, color: Hsla| {
         svg()

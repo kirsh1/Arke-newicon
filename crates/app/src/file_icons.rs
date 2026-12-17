@@ -1,15 +1,11 @@
-//! File type icons on screen: the pictures of [`crate::file_art`], drawn once for each look and
-//! size and kept.
-//!
-//! They are drawn at exactly the pixels they take on the display (GPUI's own SVG images are drawn
-//! bigger and shrunk), so the small form's edges stay on whole pixels at 100%. Drawing one takes
-//! a fraction of a millisecond and a screen of files needs only a few, so it is done when first
-//! shown, as GPUI does for every other icon.
+//! File and folder icons on screen: the pictures of [`crate::file_art`], drawn once per
+//! icon, theme, and pixel size and kept.
 
 use std::collections::HashMap;
 use std::sync::Arc;
 
 use arke_core::file_look::Look;
+use arke_ui::file_art::FolderArt;
 use gpui::{AnyElement, App, Global, Pixels, RenderImage, SvgSize, Window, img, prelude::*, size};
 
 use crate::theme;
@@ -20,8 +16,12 @@ const SMALL_UP_TO: f32 = 24.;
 /// again as needed.
 const KEPT: usize = 256;
 
-/// A look, small or large, and the side in pixels it was drawn at.
-type Key = (Look, bool, i32);
+/// A cached icon: file or folder, theme, and the side in pixels it was drawn at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+enum Key {
+    File(Look, bool, bool, i32),
+    Folder(FolderArt, bool, i32),
+}
 
 #[derive(Default)]
 struct Drawn(HashMap<Key, Arc<RenderImage>>);
@@ -33,7 +33,20 @@ pub(crate) fn icon(look: Look, side: Pixels) -> AnyElement {
     let small = side <= theme::scaled_px(SMALL_UP_TO);
     img(move |window: &mut Window, cx: &mut App| {
         let px = (f32::from(side) * window.scale_factor()).round().max(1.) as i32;
-        drawn((look, small, px), window, cx).map(Ok)
+        let dark = theme::is_dark();
+        drawn(Key::File(look, small, dark, px), window, cx).map(Ok)
+    })
+    .size(side)
+    .flex_none()
+    .into_any_element()
+}
+
+/// The folder icon of `art`, `side` wide.
+pub(crate) fn folder(art: FolderArt, side: Pixels) -> AnyElement {
+    img(move |window: &mut Window, cx: &mut App| {
+        let px = (f32::from(side) * window.scale_factor()).round().max(1.) as i32;
+        let dark = theme::is_dark();
+        drawn(Key::Folder(art, dark, px), window, cx).map(Ok)
     })
     .size(side)
     .flex_none()
@@ -44,13 +57,23 @@ fn drawn(key: Key, window: &mut Window, cx: &mut App) -> Option<Arc<RenderImage>
     if let Some(image) = cx.default_global::<Drawn>().0.get(&key) {
         return Some(Arc::clone(image));
     }
-    let (look, small, px) = key;
+    let px = match key {
+        Key::File(_, _, _, px) | Key::Folder(_, _, px) => px,
+    };
+    let svg_owned;
+    let svg_bytes: &[u8] = match key {
+        Key::File(look, small, dark, _) => {
+            svg_owned = crate::file_art::svg_themed(&look, small, dark);
+            svg_owned.as_bytes()
+        }
+        Key::Folder(art, dark, _) => arke_ui::file_art::folder_svg(art, dark).as_bytes(),
+    };
     let renderer = cx.svg_renderer();
     let side = gpui::DevicePixels(px);
     let image = renderer
-        .parse_svg(crate::file_art::svg(&look, small).as_bytes())
+        .parse_svg(svg_bytes)
         .and_then(|svg| renderer.render_parsed(&svg, SvgSize::ExactSize(size(side, side))))
-        .inspect_err(|err| log::warn!("file icon {look:?}: {err}"))
+        .inspect_err(|err| log::warn!("icon {key:?}: {err}"))
         .ok()?;
     let kept = &mut cx.default_global::<Drawn>().0;
     let old = if kept.len() >= KEPT {

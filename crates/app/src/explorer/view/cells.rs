@@ -13,6 +13,7 @@ use arke_core::file_look::Look;
 use arke_core::filetype::{FileKind, file_kind};
 use arke_core::format::format_size_column;
 use arke_core::path::NameError;
+use arke_ui::file_art::FolderArt;
 use gpui::{
     AnyElement, App, Entity, MouseButton, ObjectFit, Pixels, RenderImage, SharedString, Window,
     anchored, deferred, div, img, prelude::*, px, svg,
@@ -453,36 +454,24 @@ pub(super) const fn known_glyph(kind: KnownFolder) -> Option<Icon> {
     }
 }
 
-/// A known folder's icon in the list (#915), as File Explorer draws them: Arke's own folder
-/// ([`kind_icon`]'s layers, small or large) with the folder's glyph on its front flap, in the
-/// color the sidebar gives that place. Never Windows' icon for it. `None` for a known folder that
-/// keeps the plain folder.
+/// A known folder's icon in the list (#915), using the modern folder icon set.
 pub(crate) fn known_folder_icon(kind: KnownFolder, size: Pixels) -> Option<gpui::Div> {
-    let place = known_glyph(kind)?;
-    let glyph = place.folder_glyph()?;
-    let color = theme::folder_glyph_color(place)?;
-    let layer = |icon: Icon, color: gpui::Rgba| {
-        svg()
-            .absolute()
-            .top_0()
-            .left_0()
+    let art = match kind {
+        KnownFolder::Profile => return None,
+        KnownFolder::Desktop => FolderArt::Favorites,
+        KnownFolder::Downloads => FolderArt::Downloads,
+        KnownFolder::Documents => FolderArt::Documents,
+        KnownFolder::Pictures => FolderArt::Pictures,
+        KnownFolder::Music => FolderArt::Music,
+        KnownFolder::Videos => FolderArt::Videos,
+    };
+    Some(
+        div()
+            .relative()
             .size(size)
-            .path(icon.path())
-            .text_color(color)
-    };
-    let base = div().relative().size(size).flex_none();
-    let (back, front) = theme::folder_colors();
-    let folder = if size <= small_icon() {
-        base.child(layer(Icon::FolderBack, back))
-            .child(layer(Icon::FolderFront, front))
-    } else {
-        let (deep, paper, lip) = theme::folder_depth_colors();
-        base.child(layer(Icon::FolderLgBack, deep))
-            .child(layer(Icon::FolderLgPaper, paper))
-            .child(layer(Icon::FolderLgFront, front))
-            .child(layer(Icon::FolderLgLip, lip))
-    };
-    Some(folder.child(layer(glyph, color)))
+            .flex_none()
+            .child(crate::file_icons::folder(art, size)),
+    )
 }
 
 /// The play mark on a video's frame in the icons view (#481): a small round badge in the
@@ -632,28 +621,22 @@ pub(super) fn own_visual(
         .into_any_element()
 }
 
-/// A folder holding pictures in the icons view (#324): the large folder icon with its pictures,
-/// two small prints on a transparent square (`pictures`, made by the media cache), between the
-/// folder's back and its front flap, so they look tucked into it. They replace the sheet of paper
-/// the plain large folder shows.
+/// A folder holding pictures in the icons view (#324): the modern folder's back layer, the two
+/// small prints on a transparent square (`pictures`), and the modern folder's front flap.
 pub(crate) fn folder_with_pictures(pictures: Arc<RenderImage>, size: Pixels) -> AnyElement {
-    let layer = |icon: Icon, color: gpui::Rgba| {
-        svg()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size(size)
-            .path(icon.path())
-            .text_color(color)
-    };
-    let (deep, _, lip) = theme::folder_depth_colors();
-    let (_, front) = theme::folder_colors();
     div()
         .debug_selector(|| "folder-pictures".to_owned())
         .relative()
         .size(size)
         .flex_none()
-        .child(layer(Icon::FolderLgBack, deep))
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size(size)
+                .child(crate::file_icons::folder(FolderArt::BackLayer, size)),
+        )
         .child(
             img(pictures)
                 .absolute()
@@ -662,41 +645,22 @@ pub(crate) fn folder_with_pictures(pictures: Arc<RenderImage>, size: Pixels) -> 
                 .size(size)
                 .object_fit(ObjectFit::Contain),
         )
-        .child(layer(Icon::FolderLgFront, front))
-        .child(layer(Icon::FolderLgLip, lip))
+        .child(
+            div()
+                .absolute()
+                .top_0()
+                .left_0()
+                .size(size)
+                .child(crate::file_icons::folder(FolderArt::FrontLayer, size)),
+        )
         .into_any_element()
 }
 
-/// A kind's icon: folders are two amber layers, files a picture of their kind
+/// A kind's icon: folders use the modern folder icon, files a picture of their kind
 /// (`crate::file_icons`). Where the file is known, [`entry_icon`] or [`typed_icon`] tell more.
 pub(crate) fn kind_icon(kind: FileKind, size: Pixels) -> AnyElement {
-    let layer = |icon: Icon, color: gpui::Rgba| {
-        svg()
-            .absolute()
-            .top_0()
-            .left_0()
-            .size(size)
-            .path(icon.path())
-            .text_color(color)
-    };
     if kind == FileKind::Folder {
-        let base = div().relative().size(size).flex_none();
-        let (back, front) = theme::folder_colors();
-        if size <= small_icon() {
-            return base
-                .child(layer(Icon::FolderBack, back))
-                .child(layer(Icon::FolderFront, front))
-                .into_any_element();
-        }
-        // Large: a deeper back panel, a sheet of paper peeking out and a lit front flap edge, so
-        // the folder has depth next to thumbnails instead of being a flat block.
-        let (deep, paper, lip) = theme::folder_depth_colors();
-        return base
-            .child(layer(Icon::FolderLgBack, deep))
-            .child(layer(Icon::FolderLgPaper, paper))
-            .child(layer(Icon::FolderLgFront, front))
-            .child(layer(Icon::FolderLgLip, lip))
-            .into_any_element();
+        return crate::file_icons::folder(FolderArt::Default, size);
     }
     crate::file_icons::icon(Look::of(kind, ""), size)
 }
@@ -721,11 +685,6 @@ pub(crate) fn path_icon(path: &Path, size: Pixels) -> AnyElement {
         .extension()
         .map_or_default(|e| e.to_string_lossy().to_lowercase());
     typed_icon(arke_core::filetype::kind_for_extension(&ext), &ext, size)
-}
-
-/// Folder icons at or below this size count as small (list, Ctrl+T, menus)
-fn small_icon() -> gpui::Pixels {
-    crate::theme::scaled_px(20.)
 }
 
 /// Size column: files show their own size; folders use the background result (a dim "…" or the last
