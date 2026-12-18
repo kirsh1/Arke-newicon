@@ -282,6 +282,36 @@ mod tests {
         }
     }
 
+    /// Every icon parses and draws visible pixels with resvg, the renderer GPUI uses.
+    #[test]
+    fn every_modern_icon_renders_with_resvg() {
+        let mut all: Vec<(String, &str)> = Vec::new();
+        for dark in [false, true] {
+            for &file in MODERN_FILES {
+                all.push((format!("{file:?} dark={dark}"), file.svg(dark)));
+            }
+            for &folder in MODERN_FOLDERS {
+                all.push((format!("{folder:?} dark={dark}"), folder_svg(folder, dark)));
+            }
+        }
+        assert_eq!(all.len(), 100);
+        for (name, svg) in all {
+            let tree = resvg::usvg::Tree::from_data(svg.as_bytes(), &resvg::usvg::Options::default())
+                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            for side in [16u32, 64] {
+                let mut pixmap = resvg::tiny_skia::Pixmap::new(side, side).unwrap();
+                let scale = side as f32 / 32.;
+                resvg::render(
+                    &tree,
+                    resvg::tiny_skia::Transform::from_scale(scale, scale),
+                    &mut pixmap.as_mut(),
+                );
+                let visible = pixmap.pixels().iter().filter(|p| p.alpha() > 32).count();
+                assert!(visible * 10 > (side * side) as usize, "{name} @{side}: {visible} px");
+            }
+        }
+    }
+
     #[test]
     fn extension_mappings_hit_distinct_modern_icons() {
         let for_ext = |ext: &str| {

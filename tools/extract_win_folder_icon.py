@@ -95,7 +95,8 @@ def write_bmp_straight_rgba(path: Path, image: Image.Image) -> None:
     file_len = 54 + data_len
     buf = bytearray(54 + data_len)
     struct.pack_into("<2sIIII", buf, 0, b"BM", file_len, 0, 54, 40)
-    struct.pack_into("<iiHHIIIIii", buf, 14, w, h, 1, 32, 0, data_len, 0, 0, 0, 0)
+    # BITMAPINFOHEADER: biSize (40, written above at offset 14), then width at offset 18.
+    struct.pack_into("<iiHHIIiiII", buf, 18, w, h, 1, 32, 0, data_len, 0, 0, 0, 0)
     pos = 54
     for y in range(h - 1, -1, -1):
         start = y * row

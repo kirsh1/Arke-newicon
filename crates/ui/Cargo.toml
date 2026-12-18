@@ -35,6 +35,8 @@ x11rb.workspace = true
 
 [dev-dependencies]
 gpui = { workspace = true, features = ["test-support"] }
+# Renders every icon in tests, as GPUI does at run time
+resvg.workspace = true
 
 [features]
 # Hooks the app's GPUI tests use: fixed monitors for popups, forced motion, recorded frames
