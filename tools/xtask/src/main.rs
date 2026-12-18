@@ -1148,6 +1148,65 @@ fn cmd_sign_check() -> Result<()> {
     Ok(())
 }
 
+/// `cargo xtask keygen <secret_key_out>`: generates an unencrypted minisign keypair, writes the
+/// secret key to `<secret_key_out>`, and prints the base64 public key.
+fn cmd_keygen(args: &[String]) -> Result<()> {
+    let out = args
+        .first()
+        .context("usage: cargo xtask keygen <secret_key_out>")?;
+    let pair = minisign::KeyPair::generate_unencrypted_keypair()
+        .map_err(|e| anyhow!("generating keypair: {e}"))?;
+    let sk_box = pair
+        .sk
+        .to_box(None)
+        .map_err(|e| anyhow!("encoding secret key: {e}"))?;
+    std::fs::write(out, sk_box.to_string()).with_context(|| format!("writing {out}"))?;
+    println!("{}", pair.pk.to_base64());
+    Ok(())
+}
+
+/// `cargo xtask sign-file <file> <asset> <version>`: signs `<file>` into `<file>.minisig` using
+/// `MINISIGN_SECRET_KEY` (or `MINISIGN_SECRET_KEY_FILE`), verifying against `update_sig.rs`.
+fn cmd_sign_file(args: &[String]) -> Result<()> {
+    let (Some(file), Some(asset), Some(version)) = (args.first(), args.get(1), args.get(2))
+    else {
+        bail!("usage: cargo xtask sign-file <file> <asset> <version>");
+    };
+    let key = match std::env::var("MINISIGN_SECRET_KEY") {
+        Ok(text) if !text.trim().is_empty() => secret_key_from(&text)?,
+        _ => {
+            let path = std::env::var("MINISIGN_SECRET_KEY_FILE")
+                .context("set MINISIGN_SECRET_KEY or MINISIGN_SECRET_KEY_FILE")?;
+            let text = std::fs::read_to_string(&path).with_context(|| format!("reading {path}"))?;
+            secret_key_from(&text)?
+        }
+    };
+    let file_path = Path::new(file);
+    let data = std::fs::File::open(file_path).with_context(|| format!("reading {file}"))?;
+    let signature = minisign::sign(
+        None,
+        &key,
+        data,
+        Some(&trusted_comment(asset, version)),
+        Some("arke update signature"),
+    )
+    .map_err(|e| anyhow!("signing {file}: {e}"))?;
+    let keys = arke_keys()?;
+    let checks = keys.iter().any(|pk| {
+        std::fs::File::open(file_path)
+            .is_ok_and(|d| minisign::verify(pk, &signature, d, true, false, false).is_ok())
+    });
+    ensure!(
+        checks,
+        "the signing key doesn't match the update keys in {UPDATE_KEYS_FILE}"
+    );
+    let sig_path = PathBuf::from(format!("{file}.minisig"));
+    std::fs::write(&sig_path, signature.to_string())
+        .with_context(|| format!("writing {}", sig_path.display()))?;
+    println!("signed: {}", sig_path.display());
+    Ok(())
+}
+
 /// Where Arke's update public keys are (`KEYS`).
 const UPDATE_KEYS_FILE: &str = "crates/app/src/update_sig.rs";
 
@@ -1607,9 +1666,11 @@ fn main() -> ExitCode {
         Some("build") => cmd_build(rest).map(|_| ()),
         Some("publish") => cmd_publish(rest),
         Some("sign-check") => cmd_sign_check(),
+        Some("keygen") => cmd_keygen(rest),
+        Some("sign-file") => cmd_sign_file(rest),
         Some("gpui-patches") => gpui_patches::run(&root(), rest),
         _ => Err(anyhow!(
-            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|gpui-patches> ..."
+            "usage: cargo xtask <change|status|version|release-version|i18n|licenses|build|publish|sign-check|keygen|sign-file|gpui-patches> ..."
         )),
     };
     match result {

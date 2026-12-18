@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arke — 现代文件资源管理器（定制图标版）</title>
+  <link rel="icon" type="image/png" href="./assets/arke-96.png" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.1);
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.08);
+      --gold-soft: rgba(245, 158, 11, 0.12);
+      --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #131c31;
+        --surface-2: #1a2642;
+        --text: #f1f5f9;
+        --muted: #94a3b8;
+        --border: rgba(255, 255, 255, 0.1);
+        --accent: #60a5fa;
+        --accent-hover: #3b82f6;
+        --accent-soft: rgba(96, 165, 250, 0.14);
+        --gold-soft: rgba(251, 191, 36, 0.14);
+        --shadow: 0 16px 40px -12px rgba(0, 0, 0, 0.55);
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Inter", "Microsoft YaHei UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1040px; margin: 0 auto; padding: 32px 20px 72px; }
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 48px; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; }
+    .brand img { width: 32px; height: 32px; }
+    .nav-links { display: flex; gap: 20px; align-items: center; font-size: 14px; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 500; }
+    .nav-links a:hover { color: var(--text); }
+    .hero {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 20px;
+      padding: 40px 36px; box-shadow: var(--shadow);
+      display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 32px; align-items: center;
+    }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; padding: 28px 22px; } }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px;
+      border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+      font-size: 12.5px; font-weight: 600; margin-bottom: 14px;
+    }
+    h1 { margin: 0 0 12px; font-size: 34px; line-height: 1.2; letter-spacing: -0.02em; }
+    .lead { margin: 0 0 24px; color: var(--muted); font-size: 15.5px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn-primary {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: var(--accent); color: #fff; text-decoration: none;
+      padding: 12px 22px; border-radius: 10px; font-weight: 600; font-size: 15px;
+      transition: background 0.15s ease;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      text-decoration: none; padding: 11px 18px; border-radius: 10px; font-weight: 500; font-size: 14px;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .meta { margin-top: 14px; font-size: 12.5px; color: var(--muted); }
+    .meta code {
+      background: var(--surface-2); padding: 2px 6px; border-radius: 5px;
+      font-family: ui-monospace, Consolas, monospace; font-size: 12px;
+    }
+    .showcase {
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px;
+      padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 18px;
+    }
+    .hero-app-icon {
+      display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      font-size: 13px; font-weight: 600;
+    }
+    .hero-app-icon img { width: 40px; height: 40px; }
+    .icon-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; width: 100%;
+    }
+    .icon-cell {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--muted);
+    }
+    .icon-cell img { width: 32px; height: 32px; }
+    .icon-dark { display: none; }
+    @media (prefers-color-scheme: dark) {
+      .icon-light { display: none; }
+      .icon-dark { display: block; }
+    }
+    .cards {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 28px;
+    }
+    @media (max-width: 820px) { .cards { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16px; }
+    .card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .release-box {
+      margin-top: 28px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .release-head {
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 10px; margin-bottom: 12px;
+    }
+    .release-head h2 { margin: 0; font-size: 18px; }
+    .notes {
+      margin: 0; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace;
+      font-size: 12.5px; color: var(--muted); background: var(--surface-2);
+      padding: 14px; border-radius: 10px; border: 1px solid var(--border);
+    }
+    footer {
+      margin-top: 40px; text-align: center; font-size: 13px; color: var(--muted);
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <div class="brand">
+        <img src="./assets/arke-96.png" alt="Arke Logo" />
+        <span>Arke · New Icon Edition</span>
+      </div>
+      <div class="nav-links">
+        <a href="#downloads">下载安装包</a>
+        <a href="https://github.com/kirsh1/Arke-newicon" target="_blank" rel="noreferrer">GitHub 仓库</a>
+        <a href="https://github.com/kirsh1/Arke-newicon/releases" target="_blank" rel="noreferrer">所有版本</a>
+        <a href="https://github.com/Koimsurai/Arke" target="_blank" rel="noreferrer">上游项目</a>
+      </div>
+    </nav>
+
+    <section class="hero" id="downloads">
+      <div>
+        <div class="badge" id="verBadge">最新版本：v0.13.2 · Windows x64</div>
+        <h1>Arke 定制图标版</h1>
+        <p class="lead">
+          基于 Rust + GPUI 构建的极速 Windows 文件管理器：全套替换 MintSheet v2 现代双主题文件与文件夹图标，主程序与安装向导采用 Windows 系统经典黄色文件夹图标，支持直接覆盖已安装的原版 Arke，并在软件内定期自动检测签名更新。
+        </p>
+        <div class="cta-row">
+          <a class="btn-primary" id="btnSetup" href="./downloads/arke-setup.exe">
+            下载安装程序 (arke-setup.exe)
+          </a>
+          <a class="btn-secondary" id="btnPortable" href="./downloads/arke.exe">
+            便携版 (arke.exe)
+          </a>
+          <a class="btn-secondary" id="btnMirror" href="https://github.com/kirsh1/Arke-newicon/releases/latest/download/arke-setup.exe" target="_blank" rel="noreferrer">
+            GitHub Releases 直链
+          </a>
+        </div>
+        <div class="meta" id="metaLine">
+          安装路径兼容原版 Arke（覆盖安装保留配置、收藏夹与工作区）· <a href="./downloads/arke-setup.exe.sha256" style="color:var(--accent)">SHA-256 校验</a>
+        </div>
+      </div>
+
+      <div class="showcase">
+        <div class="hero-app-icon">
+          <img src="./assets/arke-96.png" alt="Windows Yellow Folder EXE Icon" />
+          <div>
+            <div>EXE / 安装向导图标</div>
+            <div style="font-size:11.5px;color:var(--muted);font-weight:400">Windows 资源管理器经典黄色文件夹</div>
+          </div>
+        </div>
+        <div class="icon-grid">
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/folder.svg" alt="folder"/><img class="icon-dark" src="./assets/icons/dark/folder.svg" alt="folder"/><span>文件夹</span></div>
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/folder-documents.svg" alt="docs"/><img class="icon-dark" src="./assets/icons/dark/folder-documents.svg" alt="docs"/><span>文档目录</span></div>
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/folder-downloads.svg" alt="downloads"/><img class="icon-dark" src="./assets/icons/dark/folder-downloads.svg" alt="downloads"/><span>下载目录</span></div>
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/folder-pictures.svg" alt="pictures"/><img class="icon-dark" src="./assets/icons/dark/folder-pictures.svg" alt="pictures"/><span>图片目录</span></div>
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/file-pdf.svg" alt="pdf"/><img class="icon-dark" src="./assets/icons/dark/file-pdf.svg" alt="pdf"/><span>PDF</span></div>
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/file-md.svg" alt="md"/><img class="icon-dark" src="./assets/icons/dark/file-md.svg" alt="md"/><span>Markdown</span></div>
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/file-py.svg" alt="py"/><img class="icon-dark" src="./assets/icons/dark/file-py.svg" alt="py"/><span>Python</span></div>
+          <div class="icon-cell"><img class="icon-light" src="./assets/icons/light/file-zip.svg" alt="zip"/><img class="icon-dark" src="./assets/icons/dark/file-zip.svg" alt="zip"/><span>压缩包</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cards">
+      <div class="card">
+        <h3>无缝覆盖原版 Arke</h3>
+        <p>沿用一致的 Inno Setup <code>AppId</code> 与用户模型 ID，在已安装原生 Arke 的机器上直接运行 <code>arke-setup.exe</code> 即可自动退出旧版并平滑升级。</p>
+      </div>
+      <div class="card">
+        <h3>MintSheet v2 双主题图标</h3>
+        <p>全部文件列表、网格、目录树（含展开态）、侧边栏位置与相册夹层文件夹均已静态展开为浅色/深色双主题矢量图标。</p>
+      </div>
+      <div class="card">
+        <h3>定期自动签名检测更新</h3>
+        <p>软件内置指向 <code>kirsh1/Arke-newicon</code> 的定期自动更新检查，所有更新包与说明均经专属 Minisign 私钥签名校验后才允许安装。</p>
+      </div>
+    </section>
+
+    <section class="release-box">
+      <div class="release-head">
+        <h2 id="releaseTitle">发布说明 (v0.13.2)</h2>
+        <a id="releaseLink" href="https://github.com/kirsh1/Arke-newicon/releases/latest" target="_blank" rel="noreferrer" style="color:var(--accent);font-size:13.5px;text-decoration:none">在 GitHub Releases 查看 →</a>
+      </div>
+      <pre class="notes" id="releaseNotes">正在从 kirsh1/Arke-newicon 读取最新发布信息...</pre>
+    </section>
+
+    <footer>
+      基于 <a href="https://github.com/Koimsurai/Arke" target="_blank" rel="noreferrer">Koimsurai/Arke</a> (AGPL-3.0) 构建 ·
+      托管于 <a href="https://kirsh1.github.io/Arke-newicon/">kirsh1.github.io/Arke-newicon</a>
+    </footer>
+  </div>
+
+  <script>
+    (async () => {
+      const badge = document.getElementById("verBadge");
+      const title = document.getElementById("releaseTitle");
+      const notes = document.getElementById("releaseNotes");
+      const link = document.getElementById("releaseLink");
+      const meta = document.getElementById("metaLine");
+      try {
+        const res = await fetch("./downloads/latest.json", { cache: "no-store" });
+        if (res.ok) {
+          const info = await res.json();
+          if (info.tag) {
+            badge.textContent = `最新版本：${info.tag} · Windows x64`;
+            title.textContent = `发布说明 (${info.tag})`;
+          }
+          if (info.setup_size_mb && info.setup_sha256) {
+            meta.innerHTML = `大小 ${info.setup_size_mb} MB · SHA-256: <code>${info.setup_sha256.slice(0, 16)}…</code> · <a href="./downloads/arke-setup.exe.sha256" style="color:var(--accent)">完整校验</a>`;
+          }
+        }
+      } catch {}
+      try {
+        const api = await fetch("https://api.github.com/repos/kirsh1/Arke-newicon/releases/latest");
+        if (api.ok) {
+          const rel = await api.json();
+          if (rel.tag_name) {
+            badge.textContent = `最新版本：${rel.tag_name} · Windows x64`;
+            title.textContent = `发布说明 (${rel.tag_name})`;
+          }
+          if (rel.html_url) link.href = rel.html_url;
+          if (rel.body) notes.textContent = rel.body;
+          return;
+        }
+      } catch {}
+      notes.textContent = "已替换全部文件/文件夹图标为 MintSheet v2 静态双主题图标，主程序与安装向导替换为 Windows 黄色文件夹图标，支持平滑覆盖原版 Arke 与自动签名更新。";
+    })();
+  </script>
+</body>
+</html>

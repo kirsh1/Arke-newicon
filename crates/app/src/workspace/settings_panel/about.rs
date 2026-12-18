@@ -227,6 +227,13 @@ fn about_legal() -> AnyElement {
                 }),
         )
         .child(
+            crate::components::Link::new("about-website", t!("settings.website").into_owned())
+                .key_stop()
+                .on_click(|_, _, cx| {
+                    super::super::update_page::open_url(crate::build_info::WEBSITE_URL, cx);
+                }),
+        )
+        .child(
             crate::components::Link::new("about-licenses", t!("settings.licenses").into_owned())
                 .key_stop()
                 .on_click(|_, _, _| open_licenses()),

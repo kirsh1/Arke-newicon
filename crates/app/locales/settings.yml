@@ -3343,6 +3343,18 @@ settings.source_code:
   fr: "Code source"
   ko: "소스 코드"
   th: "ซอร์สโค้ด"
+settings.website:
+  en: "Website"
+  zh-TW: "官網 / 下載頁"
+  zh-CN: "官网 / 下载页"
+  de: Website
+  es: Sitio web
+  pt-BR: Site
+  ja: ウェブサイト
+  ru: "Веб-сайт"
+  fr: "Site web"
+  ko: "웹사이트"
+  th: "เว็บไซต์"
 settings.licenses:
   en: "Licenses"
   zh-TW: "授權"

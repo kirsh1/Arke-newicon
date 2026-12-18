@@ -1,7 +1,8 @@
 #Requires -Version 5.1
 <#
 .SYNOPSIS
-    Build release arke.exe and Inno Setup installer into dist/.
+    Build release arke.exe and Inno Setup installer into dist/, write fixed-name copies,
+    release notes, SHA-256 checksums, and minisign (.minisig) signatures when key is present.
 #>
 param(
     [switch]$Fast
@@ -17,6 +18,14 @@ function Get-WorkspaceVersion {
     if (-not $line) {
         throw "Failed to find [workspace.package] version in $cargoToml"
     }
+    return ($line.Split('"')[1]).Trim()
+}
+
+function Get-ReleaseRepo {
+    $releaseToml = Join-Path $RepoRoot 'release.toml'
+    if (-not (Test-Path $releaseToml)) { return '' }
+    $line = Get-Content $releaseToml | Where-Object { $_.TrimStart() -like 'repo = "*' } | Select-Object -First 1
+    if (-not $line) { return '' }
     return ($line.Split('"')[1]).Trim()
 }
 
@@ -45,7 +54,32 @@ function Write-Sha256File([string]$FilePath) {
     return $hash
 }
 
+function Get-LatestChangelogNotes([string]$Version) {
+    $changelog = Join-Path $RepoRoot 'CHANGELOG.md'
+    if (-not (Test-Path $changelog)) {
+        return "### Highlights`n`n- Windows Explorer yellow folder executable/installer icon and MintSheet v2 file & folder icons."
+    }
+    $text = [System.IO.File]::ReadAllText($changelog, [System.Text.UTF8Encoding]::new($false))
+    $marker = "## $Version "
+    $idx = $text.IndexOf($marker)
+    if ($idx -lt 0) {
+        $idx = $text.IndexOf("`n## ")
+        if ($idx -ge 0) { $idx += 1 } else { $idx = 0 }
+    }
+    $nextIdx = $text.IndexOf("`n## ", $idx + 4)
+    $section = if ($nextIdx -gt $idx) { $text.Substring($idx, $nextIdx - $idx) } else { $text.Substring($idx) }
+    $lines = $section -split "`r?`n"
+    if ($lines.Length -gt 1 -and $lines[0].StartsWith("## ")) {
+        $body = ($lines[1..($lines.Length - 1)] -join "`n").Trim()
+    } else {
+        $body = $section.Trim()
+    }
+    $customHeader = "### Custom Icon Edition`n`n- Replaced executable/brand/installer icon with Windows Explorer yellow folder icon.`n- Replaced all file & folder icons with MintSheet v2 light/dark static icons.`n- Configured auto-updates and website links for kirsh1/Arke-newicon.`n`n"
+    return ($customHeader + $body).Trim() + "`n"
+}
+
 $version = Get-WorkspaceVersion
+$repo = Get-ReleaseRepo
 $commit = (git rev-parse --short=8 HEAD 2>$null)
 if ($LASTEXITCODE -ne 0 -or -not $commit) { $commit = 'unknown' }
 $commit = $commit.Trim()
@@ -56,13 +90,13 @@ $targetDir = Join-Path $RepoRoot 'target\dist'
 $distDir = Join-Path $RepoRoot $distName
 New-Item -ItemType Directory -Force -Path $distDir | Out-Null
 
-Write-Host "Building Arke $version (commit $commit, profile $profile)..."
+Write-Host "Building Arke $version (commit $commit, repo '$repo', profile $profile)..."
 
 $env:CARGO_TARGET_DIR = $targetDir
 $env:ARKE_VERSION = $version
 $env:ARKE_CHANNEL = 'stable'
 $env:ARKE_COMMIT = $commit
-$env:ARKE_RELEASES_REPO = ''
+$env:ARKE_RELEASES_REPO = $repo
 
 cargo build --profile $profile -p arke-app --bin arke --target x86_64-pc-windows-msvc
 if ($LASTEXITCODE -ne 0) {
@@ -98,3 +132,39 @@ if (-not (Test-Path $outSetup)) {
 }
 $setupHash = Write-Sha256File $outSetup
 Write-Host "Built Installer: $outSetup (SHA-256: $setupHash)"
+
+# Fixed-name latest copies
+$fixedExe = Join-Path $distDir 'arke.exe'
+$fixedSetup = Join-Path $distDir 'arke-setup.exe'
+Copy-Item -Path $outExe -Destination $fixedExe -Force
+Copy-Item -Path $outSetup -Destination $fixedSetup -Force
+$null = Write-Sha256File $fixedExe
+$null = Write-Sha256File $fixedSetup
+
+# Release notes
+$notesFileName = "arke-$version-notes.md"
+$notesPath = Join-Path $distDir $notesFileName
+[System.IO.File]::WriteAllText($notesPath, (Get-LatestChangelogNotes $version), [System.Text.UTF8Encoding]::new($false))
+
+# Sign assets when secret key is available
+$defaultKeyFile = Join-Path $env:USERPROFILE '.arke-newicon-minisign.key'
+if (-not $env:MINISIGN_SECRET_KEY -and (Test-Path $defaultKeyFile)) {
+    $env:MINISIGN_SECRET_KEY_FILE = $defaultKeyFile
+}
+if ($env:MINISIGN_SECRET_KEY -or $env:MINISIGN_SECRET_KEY_FILE) {
+    $toSign = @(
+        @{ Path = $outSetup;   Asset = "arke-$version-setup.exe" },
+        @{ Path = $outExe;     Asset = "arke-$version.exe" },
+        @{ Path = $fixedSetup; Asset = 'arke-setup.exe' },
+        @{ Path = $fixedExe;   Asset = 'arke.exe' },
+        @{ Path = $notesPath;  Asset = $notesFileName }
+    )
+    foreach ($item in $toSign) {
+        cargo run -p xtask -- sign-file $item.Path $item.Asset $version
+        if ($LASTEXITCODE -ne 0) {
+            throw "Failed to sign $($item.Asset)"
+        }
+    }
+} else {
+    Write-Host "Note: MINISIGN_SECRET_KEY not set and $defaultKeyFile not found; skipped .minisig signing."
+}
