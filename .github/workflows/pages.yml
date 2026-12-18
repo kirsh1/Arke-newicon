@@ -4,7 +4,7 @@ on:
   push:
     branches: ["main"]
   release:
-    types: [published, edited]
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -73,6 +73,8 @@ jobs:
             '{tag: $tag, setup_sha256: $sha, setup_size_mb: $mb}' > "_site/downloads/latest.json"
           ls -la _site/downloads
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
