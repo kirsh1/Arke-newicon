@@ -296,8 +296,9 @@ mod tests {
         }
         assert_eq!(all.len(), 100);
         for (name, svg) in all {
-            let tree = resvg::usvg::Tree::from_data(svg.as_bytes(), &resvg::usvg::Options::default())
-                .unwrap_or_else(|e| panic!("{name}: {e}"));
+            let tree =
+                resvg::usvg::Tree::from_data(svg.as_bytes(), &resvg::usvg::Options::default())
+                    .unwrap_or_else(|e| panic!("{name}: {e}"));
             for side in [16u32, 64] {
                 let mut pixmap = resvg::tiny_skia::Pixmap::new(side, side).unwrap();
                 let scale = side as f32 / 32.;
@@ -307,7 +308,10 @@ mod tests {
                     &mut pixmap.as_mut(),
                 );
                 let visible = pixmap.pixels().iter().filter(|p| p.alpha() > 32).count();
-                assert!(visible * 10 > (side * side) as usize, "{name} @{side}: {visible} px");
+                assert!(
+                    visible * 10 > (side * side) as usize,
+                    "{name} @{side}: {visible} px"
+                );
             }
         }
     }

@@ -1168,8 +1168,7 @@ fn cmd_keygen(args: &[String]) -> Result<()> {
 /// `cargo xtask sign-file <file> <asset> <version>`: signs `<file>` into `<file>.minisig` using
 /// `MINISIGN_SECRET_KEY` (or `MINISIGN_SECRET_KEY_FILE`), verifying against `update_sig.rs`.
 fn cmd_sign_file(args: &[String]) -> Result<()> {
-    let (Some(file), Some(asset), Some(version)) = (args.first(), args.get(1), args.get(2))
-    else {
+    let (Some(file), Some(asset), Some(version)) = (args.first(), args.get(1), args.get(2)) else {
         bail!("usage: cargo xtask sign-file <file> <asset> <version>");
     };
     let key = match std::env::var("MINISIGN_SECRET_KEY") {
