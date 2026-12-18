@@ -125,9 +125,44 @@ def resolve_element(el: etree._Element, theme: str, current_c: str | None) -> No
             resolve_element(child, theme, next_c)
 
 
-def transform_svg(svg_text: str, theme: str) -> str:
+def apply_custom_overrides(root: etree._Element, filename: str, theme: str) -> None:
+    st = THEME_STATIC[theme]
+    if filename == "file-md.svg":
+        md_blue = "#0088E8" if theme == "light" else "#38BDF8"
+        paths = [el for el in root if isinstance(el.tag, str) and el.tag.endswith("path")]
+        if len(paths) >= 2:
+            # Body sheet and folded corner match MintSheet light/dark theme tokens.
+            for el, fill_key, fill_op, stroke_op in (
+                (paths[0], "sheet_fill", "sheet_fill_opacity", "sheet_stroke_opacity"),
+                (paths[1], "fold_fill", "fold_fill_opacity", "fold_stroke_opacity"),
+            ):
+                el.set("fill", st[fill_key])
+                if st[fill_op] is not None:
+                    el.set("fill-opacity", st[fill_op])
+                elif "fill-opacity" in el.attrib:
+                    del el.attrib["fill-opacity"]
+                el.set("stroke", st["sheet_stroke"])
+                el.set("stroke-opacity", st[stroke_op])
+        for el in root.iter():
+            if isinstance(el.tag, str) and el.get("stroke") == "#1E3A8A":
+                el.set("stroke", md_blue)
+    elif filename == "file-py.svg":
+        py_blue = "#3B8CC9" if theme == "light" else "#64B5F6"
+        for parent in root.iter():
+            for child in list(parent):
+                local = child.tag.split("}")[-1] if isinstance(child.tag, str) else ""
+                if local == "rect":
+                    parent.remove(child)
+        for el in root.iter():
+            if isinstance(el.tag, str) and el.get("stroke") in ("#D97706", "#FBBF24"):
+                el.set("stroke", py_blue)
+
+
+def transform_svg(svg_text: str, theme: str, filename: str = "") -> str:
     root = etree.fromstring(svg_text.encode("utf-8"))
     resolve_element(root, theme, None)
+    if filename:
+        apply_custom_overrides(root, filename, theme)
     out = etree.tostring(root, encoding="unicode")
     validate_static_svg(out, theme)
     return out + "\n"
@@ -175,7 +210,7 @@ def main() -> None:
         out_dir = OUT_BASE / theme
         out_dir.mkdir(parents=True, exist_ok=True)
         for src_file in src_files:
-            converted = transform_svg(src_file.read_text(encoding="utf-8"), theme)
+            converted = transform_svg(src_file.read_text(encoding="utf-8"), theme, src_file.name)
             (out_dir / src_file.name).write_text(converted, encoding="utf-8")
             total += 1
         back, front = make_folder_layers(theme)

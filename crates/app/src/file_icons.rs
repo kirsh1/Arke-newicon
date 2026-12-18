@@ -33,7 +33,7 @@ pub(crate) fn icon(look: Look, side: Pixels) -> AnyElement {
     let small = side <= theme::scaled_px(SMALL_UP_TO);
     img(move |window: &mut Window, cx: &mut App| {
         let px = (f32::from(side) * window.scale_factor()).round().max(1.) as i32;
-        let dark = theme::is_dark();
+        let dark = theme::icons_are_dark();
         drawn(Key::File(look, small, dark, px), window, cx).map(Ok)
     })
     .size(side)
@@ -45,7 +45,7 @@ pub(crate) fn icon(look: Look, side: Pixels) -> AnyElement {
 pub(crate) fn folder(art: FolderArt, side: Pixels) -> AnyElement {
     img(move |window: &mut Window, cx: &mut App| {
         let px = (f32::from(side) * window.scale_factor()).round().max(1.) as i32;
-        let dark = theme::is_dark();
+        let dark = theme::icons_are_dark();
         drawn(Key::Folder(art, dark, px), window, cx).map(Ok)
     })
     .size(side)

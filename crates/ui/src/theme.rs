@@ -12,7 +12,7 @@
 //! lightness is adjusted so it stays legible in both light and dark themes ([`accent_for`]).
 
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 
 use arke_core::filetype::FileKind;
 use gpui::{BoxShadow, FontWeight, Hsla, Pixels, Rgba, point, px};
@@ -816,6 +816,8 @@ const GRAY_SHADE: DarkShade = DarkShade {
 };
 
 static IS_DARK: AtomicBool = AtomicBool::new(false);
+/// Independent icon color scheme: `0` = follow theme, `1` = force light, `2` = force dark.
+static ICON_THEME_MODE: AtomicU8 = AtomicU8::new(0);
 /// The dark theme uses the gray shade ([`GRAY`]) instead of the near-black one ([`DARK`]).
 static DARK_GRAY: AtomicBool = AtomicBool::new(false);
 static MICA: AtomicBool = AtomicBool::new(false);
@@ -1290,6 +1292,30 @@ pub fn set_dark(dark: bool) {
 /// Whether the dark theme is showing.
 pub fn is_dark() -> bool {
     IS_DARK.load(Ordering::Relaxed)
+}
+
+/// Overrides the file and folder icon color scheme independently of the overall theme.
+/// `None` follows the active theme; `Some(false)` uses light icons; `Some(true)` uses dark icons.
+pub fn set_icon_dark_override(mode: Option<bool>) -> bool {
+    let encoded = match mode {
+        None => 0,
+        Some(false) => 1,
+        Some(true) => 2,
+    };
+    let changed = ICON_THEME_MODE.swap(encoded, Ordering::Relaxed) != encoded;
+    if changed {
+        LOOK.fetch_add(1, Ordering::Relaxed);
+    }
+    changed
+}
+
+/// Whether file and folder icons currently render in the dark variant.
+pub fn icons_are_dark() -> bool {
+    match ICON_THEME_MODE.load(Ordering::Relaxed) {
+        1 => false,
+        2 => true,
+        _ => is_dark(),
+    }
 }
 
 /// Picks the dark theme's shade: gray (Arke 0.4's) or near-black. Returns whether it changed;

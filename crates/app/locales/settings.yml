@@ -112,6 +112,42 @@ settings.theme_dark:
   fr: "Sombre"
   ko: "어둡게"
   th: "มืด"
+settings.icon_theme:
+  en: Icon color
+  zh-TW: 圖示配色
+  zh-CN: 图标配色
+  de: Symbolfarbe
+  es: Color de iconos
+  pt-BR: Cor dos ícones
+  ja: アイコンの配色
+  ru: "Цвет значков"
+  fr: "Couleur des icônes"
+  ko: "아이콘 색상"
+  th: "สีไอคอน"
+settings.icon_theme_desc:
+  en: "Choose light or dark file icons independently of the theme"
+  zh-TW: "獨立於整體主題，自由搭配淺色或深色檔案圖示"
+  zh-CN: "不与整体主题绑定，可自由搭配浅色或深色文件图标"
+  de: "Helle oder dunkle Dateisymbole unabhängig vom Design wählen"
+  es: "Elige iconos claros u oscuros independientemente del tema"
+  pt-BR: "Escolha ícones claros ou escuros independentemente do tema"
+  ja: "テーマとは別にライトまたはダークのアイコンを選択"
+  ru: "Выбор светлых или темных значков независимо от темы"
+  fr: "Choisir des icônes claires ou sombres indépendamment du thème"
+  ko: "테마와 별도로 밝은 또는 어두운 아이콘 선택"
+  th: "เลือกไอคอนโทนสว่างหรือมืดแยกจากธีมหลัก"
+settings.icon_theme_follow:
+  en: Follow theme
+  zh-TW: 跟隨主題
+  zh-CN: 跟随主题
+  de: Design folgen
+  es: Seguir el tema
+  pt-BR: Seguir tema
+  ja: テーマに合わせる
+  ru: "Как в теме"
+  fr: "Suivre le thème"
+  ko: "테마 따르기"
+  th: "ตามธีม"
 settings.group_colors:
   en: "Theme and color"
   zh-TW: "主題與顏色"

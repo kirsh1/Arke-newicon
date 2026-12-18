@@ -26,7 +26,7 @@ use crate::a11y::A11yExt as _;
 use crate::assets::Icon;
 use crate::keynav::KeyStop as _;
 use crate::settings::{
-    Accent, DarkShade, Density, Material, Settings, SettingsStore, ThemeMode, Tint,
+    Accent, DarkShade, Density, IconTheme, Material, Settings, SettingsStore, ThemeMode, Tint,
 };
 use crate::text_input::{InputEvent, TextInput};
 use crate::theme;
@@ -81,6 +81,31 @@ pub(super) fn dark_style(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEle
             &dark_style_options(),
             p.s.dark_shade,
             |st, v| st.dark_shade = v,
+            p.ui,
+        ),
+    )
+}
+
+/// Independent color options for file and folder icons.
+pub(super) fn icon_theme_options() -> [(IconTheme, Cow<'static, str>); 3] {
+    [
+        (IconTheme::FollowTheme, t!("settings.icon_theme_follow")),
+        (IconTheme::Light, t!("settings.theme_light")),
+        (IconTheme::Dark, t!("settings.theme_dark")),
+    ]
+}
+
+/// File & folder icon color scheme, decoupled from the overall window theme.
+pub(super) fn icon_theme(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    card(
+        Icon::Folder,
+        t!("settings.icon_theme"),
+        Some(t!("settings.icon_theme_desc")),
+        choice(
+            "icon-theme",
+            &icon_theme_options(),
+            p.s.icon_theme,
+            |st, v| st.icon_theme = v,
             p.ui,
         ),
     )

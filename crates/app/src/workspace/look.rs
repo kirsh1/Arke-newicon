@@ -32,6 +32,11 @@ pub(crate) fn apply_theme(window: &mut Window, cx: &mut App) {
     let accent = chosen_accent(look.accent);
     // Before the accent and tint: they are worked out against the dark palette.
     theme::set_dark_gray(look.dark_shade == crate::settings::DarkShade::Gray);
+    theme::set_icon_dark_override(match look.icon_theme {
+        crate::settings::IconTheme::FollowTheme => None,
+        crate::settings::IconTheme::Light => Some(false),
+        crate::settings::IconTheme::Dark => Some(true),
+    });
     theme::set_sidebar_collapsed(look.sidebar_collapsed);
     theme::set_accent(accent);
     theme::set_tint(match look.tint {

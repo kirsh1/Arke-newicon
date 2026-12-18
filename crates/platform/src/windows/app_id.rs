@@ -27,7 +27,7 @@ use std::path::{Path, PathBuf};
 
 use arke_core::wide;
 use parking_lot::Mutex;
-use windows::Win32::Foundation::{E_OUTOFMEMORY, HWND, PROPERTYKEY};
+use windows::Win32::Foundation::{E_OUTOFMEMORY, HWND, LPARAM, PROPERTYKEY, WPARAM};
 use windows::Win32::Storage::EnhancedStorage::{
     PKEY_AppUserModel_ID, PKEY_AppUserModel_RelaunchCommand,
     PKEY_AppUserModel_RelaunchDisplayNameResource, PKEY_AppUserModel_RelaunchIconResource,
@@ -152,9 +152,12 @@ fn store_of(hwnd: isize) -> windows::core::Result<IPropertyStore> {
 }
 
 /// Gives `window`, one of Arke's live windows, the ID `id` and the relaunch command of the exe at
-/// `exe`: pinned, it starts a plain `arke.exe` with its icon. UI thread.
+/// `exe`: pinned, it starts a plain `arke.exe` with its icon. Also binds explicit big and small
+/// window icons (`WM_SETICON`) from resource `#1` so the Windows taskbar always displays the
+/// embedded executable icon rather than stale class/shell fallbacks. UI thread.
 pub fn label_window(window: WindowRef, id: &str, exe: &Path) {
     let hwnd = window.raw();
+    apply_window_icons(HWND(hwnd as *mut _));
     let store = match store_of(hwnd) {
         Ok(store) => store,
         Err(err) => {
@@ -184,6 +187,50 @@ pub fn label_window(window: WindowRef, id: &str, exe: &Path) {
     let mut labeled = LABELED.lock();
     if !labeled.contains(&hwnd) {
         labeled.push(hwnd);
+    }
+}
+
+/// Sets explicit `ICON_BIG` and `ICON_SMALL` icons on `hwnd` from resource `#1`.
+fn apply_window_icons(hwnd: HWND) {
+    use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetSystemMetrics, ICON_BIG, ICON_SMALL, IMAGE_ICON, LR_SHARED, LoadImageW, SM_CXICON,
+        SM_CXSMICON, SM_CYICON, SM_CYSMICON, SendMessageW, WM_SETICON,
+    };
+    // SAFETY: passing None queries the current executable module handle.
+    let Ok(module) = (unsafe { GetModuleHandleW(None) }) else {
+        return;
+    };
+    for (slot, cx_metric, cy_metric) in [
+        (ICON_BIG, SM_CXICON, SM_CYICON),
+        (ICON_SMALL, SM_CXSMICON, SM_CYSMICON),
+    ] {
+        // SAFETY: reads standard system icon dimensions.
+        let w = unsafe { GetSystemMetrics(cx_metric) };
+        // SAFETY: reads standard system icon dimensions.
+        let h = unsafe { GetSystemMetrics(cy_metric) };
+        // SAFETY: loads shared icon resource #1 from this executable module.
+        let Ok(icon) = (unsafe {
+            LoadImageW(
+                Some(module.into()),
+                PCWSTR(std::ptr::without_provenance(1)),
+                IMAGE_ICON,
+                w,
+                h,
+                LR_SHARED,
+            )
+        }) else {
+            continue;
+        };
+        // SAFETY: sets an explicit shared HICON handle on one of this process's live windows.
+        unsafe {
+            SendMessageW(
+                hwnd,
+                WM_SETICON,
+                Some(WPARAM(slot as usize)),
+                Some(LPARAM(icon.0 as isize)),
+            );
+        }
     }
 }
 

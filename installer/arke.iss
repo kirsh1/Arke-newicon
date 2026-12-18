@@ -103,6 +103,7 @@ CloseApplications=no
 RestartApplications=no
 ; A log in the temp folder every time: an update runs unseen, and its log says why it failed.
 SetupLogging=yes
+ChangesAssociations=yes
 
 ; Traditional and Simplified Chinese when this Inno Setup has them (they ship as unofficial
 ; translations in some versions).
@@ -156,8 +157,8 @@ Type: files; Name: "{app}\arke.exe.kept*"
 [Icons]
 ; The installed copy's AppUserModelID (`crates/platform/src/windows/app_id.rs`): pinned from
 ; these, Arke shares the taskbar button of its windows (#589).
-Name: "{autoprograms}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"
-Name: "{autodesktop}\Arke"; Filename: "{app}\arke.exe"; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon
+Name: "{autoprograms}\Arke"; Filename: "{app}\arke.exe"; IconFilename: "{app}\arke.exe"; IconIndex: 0; AppUserModelID: "Koimsurai.Arke"
+Name: "{autodesktop}\Arke"; Filename: "{app}\arke.exe"; IconFilename: "{app}\arke.exe"; IconIndex: 0; AppUserModelID: "Koimsurai.Arke"; Tasks: desktopicon
 
 [Registry]
 ; All users only (#451): "Open folders in Arke" points folders at Arke's COM class from HKCU, but a
@@ -194,6 +195,19 @@ var
   Installed: Boolean;
   { [Run] starts whatever arke.exe is there, the old one too. }
   StartedByRun: Boolean;
+
+procedure SHChangeNotify(wEventId: LongInt; uFlags: Cardinal; dwItem1, dwItem2: LongInt);
+  external 'SHChangeNotify@shell32.dll stdcall';
+procedure SHChangeNotifyPath(wEventId: LongInt; uFlags: Cardinal; dwItem1: String; dwItem2: LongInt);
+  external 'SHChangeNotify@shell32.dll stdcall';
+
+procedure RefreshShellIcons;
+begin
+  if Exe <> '' then
+    SHChangeNotifyPath($00002000, $0005, Exe, 0);
+  SHChangeNotifyPath($00002000, $0005, ExpandConstant('{autoprograms}\Arke.lnk'), 0);
+  SHChangeNotify($08000000, $0000, 0, 0);
+end;
 
 function HasParam(Name: String): Boolean;
 begin
@@ -324,7 +338,10 @@ begin
   else
     Log(Format('The new version does not start: %d', [Code]));
   if Installed then
+  begin
+    RefreshShellIcons;
     Exit;
+  end;
   PutOldBack;
   DeleteFile(New);
   { By hand: the last page says Arke was installed. }
@@ -361,6 +378,12 @@ begin
   Log(Format('Arke was not installed. The version from before is there: %d', [Ord(Back)]));
   if DirExists(ExpandConstant('{localappdata}\Arke')) then
     FileCopy(ExpandConstant('{log}'), ExpandConstant('{localappdata}\Arke\setup-failed.log'), False);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if (CurStep = ssPostInstall) and Installed then
+    RefreshShellIcons;
 end;
 
 { The last thing Setup does, after a failure and a cancel too. }

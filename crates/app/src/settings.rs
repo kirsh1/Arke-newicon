@@ -363,6 +363,16 @@ pub(crate) enum DarkShade {
     Gray,
 }
 
+/// File and folder icon color scheme, configurable independently of the window theme.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(crate) enum IconTheme {
+    #[default]
+    FollowTheme,
+    Light,
+    Dark,
+}
+
 /// How "Copy path" writes a path to the clipboard (#408 #391).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -997,6 +1007,8 @@ pub(crate) struct Settings {
     pub(crate) theme: ThemeMode,
     /// Background of the dark theme.
     pub(crate) dark_shade: DarkShade,
+    /// Independent file & folder icon color scheme.
+    pub(crate) icon_theme: IconTheme,
     /// The sidebar is collapsed to a column of icons (Ctrl+B).
     pub(crate) sidebar_collapsed: bool,
     /// The collapsed sidebar opens over the content while the pointer rests on it (#122).
@@ -1324,6 +1336,7 @@ impl Default for Settings {
             tint: Tint::default(),
             material: Material::default(),
             dark_shade: DarkShade::default(),
+            icon_theme: IconTheme::default(),
             sidebar_collapsed: false,
             sidebar_peek: false,
             sidebar_follow: false,
@@ -2830,6 +2843,18 @@ mod tests {
         assert_eq!(gray.dark_shade, DarkShade::Gray);
     }
 
+    #[test]
+    fn icon_theme_defaults_and_parses() {
+        let def = parse_settings(br#"{"theme": "dark"}"#, Path::new("settings.json")).unwrap();
+        assert_eq!(def.icon_theme, IconTheme::FollowTheme);
+        let light =
+            parse_settings(br#"{"icon_theme": "light"}"#, Path::new("settings.json")).unwrap();
+        assert_eq!(light.icon_theme, IconTheme::Light);
+        let dark =
+            parse_settings(br#"{"icon_theme": "dark"}"#, Path::new("settings.json")).unwrap();
+        assert_eq!(dark.icon_theme, IconTheme::Dark);
+    }
+
     /// Settings from before 0.7 kept one window's tabs and the last placement: they become the one
     /// window of the last session. A file with every window keeps them as they are.
     #[test]
@@ -4211,6 +4236,7 @@ mod tests {
             accent: Accent::Color(0x0078d4),
             theme: ThemeMode::Dark,
             dark_shade: DarkShade::Gray,
+            icon_theme: IconTheme::FollowTheme,
             density: Density::Comfortable,
             tab_layout: TabLayout::Horizontal,
             new_tab: NewTabAction::Home,

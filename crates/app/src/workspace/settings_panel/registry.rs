@@ -585,6 +585,17 @@ pub(super) static ROWS: &[Row] = &[
     .holds(plain!(accent, |s| Cow::Owned(appearance::accent_label(
         s.accent
     )))),
+    Row::new(
+        (P::Appearance, G::Colors, 35),
+        "icon-theme",
+        "settings.icon_theme",
+        appearance::icon_theme,
+    )
+    .words(&["icon", "icons", "icon color", "icon theme"])
+    .holds(plain!(icon_theme, |s| label_of(
+        &appearance::icon_theme_options(),
+        &s.icon_theme
+    ))),
     // The window background: the material (Windows 11), and the tint as its line, or the card's
     // own row where there is no material.
     Row::new(

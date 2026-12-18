@@ -169,6 +169,9 @@ impl Look {
             FileKind::Archive => return Self::colored(Art::Archive, TAR),
             FileKind::Code if ext.is_empty() => return Self::lettered(Art::Code, "<>", CODE),
             FileKind::Code => return Self::lettered(Art::Code, ext, CODE),
+            FileKind::Text if !ext.is_empty() && Label::new(ext) != Label::default() => {
+                return Self::lettered(Art::Text, ext, 0);
+            }
             FileKind::Text => Art::Text,
             FileKind::Pdf => Art::Pdf,
             FileKind::Document => Art::Doc,
@@ -200,10 +203,10 @@ impl Look {
                 Self::plain(Art::Slides)
             }
             "pdf" => Self::plain(Art::Pdf),
-            "txt" | "rtf" | "rst" | "nfo" => Self::plain(Art::Text),
-            "log" => Self::plain(Art::Log),
+            "txt" | "rtf" | "rst" | "nfo" => Self::lettered(Art::Text, ext, 0),
+            "log" => Self::lettered(Art::Log, "LOG", 0),
             "md" | "markdown" | "mdx" => Self::plain(Art::Markdown),
-            "csv" | "tsv" => Self::plain(Art::Csv),
+            "csv" | "tsv" => Self::lettered(Art::Csv, ext, 0),
             "epub" | "mobi" | "azw3" | "fb2" => Self::plain(Art::Ebook),
             // Pictures, films and sound: the shape tells them, and the name has the format
             "png" => Self::lettered(Art::Photo, "PNG", 0),
@@ -223,7 +226,7 @@ impl Look {
             "vmdk" | "vdi" | "wim" | "esd" | "qcow2" => Self::plain(Art::Disk),
             // Source code says its language
             "py" | "pyw" => code("PY", 0x31_699e),
-            "ipynb" => code("NB", 0xc8_5a14),
+            "ipynb" => code("IPY", 0xc8_5a14),
             "js" | "mjs" | "cjs" => code("JS", 0xb8_8a00),
             "ts" => code("TS", 0x2f_74c0),
             "tsx" => code("TSX", 0x20_89ad),
@@ -231,7 +234,8 @@ impl Look {
             "rs" => code("RS", 0xb7_512b),
             "go" => code("GO", 0x1b_94b5),
             "c" => code("C", CODE),
-            "h" | "hpp" => code("H", 0x7a_6fb0),
+            "h" => code("H", 0x7a_6fb0),
+            "hpp" => code("HPP", 0x7a_6fb0),
             "cpp" | "cc" | "cxx" => code("C++", 0x2a_5f9e),
             "cs" => code("C#", 0x7a_3fa0),
             "java" => code("JAVA", 0xc1_443c),
@@ -244,21 +248,25 @@ impl Look {
             "r" => code("R", 0x2a_65b0),
             "vue" => code("VUE", 0x2f_8f6a),
             "svelte" => code("SVLT", 0xd9_4a1e).short("SV"),
-            "html" | "htm" => code("HTML", 0xe0_592a).short("<>"),
+            "html" | "htm" => code("HTML", 0xe0_592a).short("HTM"),
             "css" => code("CSS", 0x6a_46b8),
-            "scss" | "less" => code(ext, 0xbf_4f86),
+            "scss" => code("SCSS", 0xbf_4f86).short("SCS"),
+            "less" => code("LESS", 0xbf_4f86).short("LES"),
             "sql" => code("SQL", 0x2c_6e8f),
             // Data and settings
-            "json" | "jsonc" => Self::lettered(Art::Data, "JSON", 0x6b_7686).short("{}"),
+            "json" | "jsonc" => Self::lettered(Art::Data, "JSON", 0x6b_7686).short("JSN"),
             "xml" => data(0x8a_3f7a),
             "yaml" | "yml" => Self::lettered(Art::Data, "YAML", 0xb5_475d).short("YML"),
             "toml" => data(0x8a_5a3c).short("TML"),
-            "ini" | "cfg" | "conf" | "lock" | "env" | "inf" => Self::plain(Art::Config),
-            "reg" => Self::plain(Art::Registry),
+            "ini" | "cfg" | "env" | "inf" => Self::lettered(Art::Config, ext, 0),
+            "conf" => Self::lettered(Art::Config, "CONF", 0).short("CNF"),
+            "lock" => Self::lettered(Art::Config, "LOCK", 0).short("LCK"),
+            "reg" => Self::lettered(Art::Registry, "REG", 0),
             // Scripts
             "bat" | "cmd" => script(0x5d_6b80),
-            "ps1" | "psm1" => script(0x1f_5fa8).short("PS"),
-            "sh" | "bash" | "zsh" => script(0x2f_8f4e),
+            "ps1" | "psm1" => script(0x1f_5fa8).short("PS1"),
+            "sh" | "zsh" => script(0x2f_8f4e),
+            "bash" => script(0x2f_8f4e).short("BSH"),
             // Programs
             "msi" | "msix" | "appx" => Self::plain(Art::Installer),
             "dll" | "sys" | "ocx" => Self::plain(Art::Library),
