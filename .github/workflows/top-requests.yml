@@ -3,9 +3,9 @@
 name: top requests
 
 on:
-  schedule:
-    # Every two hours; the issue is only written when the list changed.
-    - cron: "43 */2 * * *"
+  # Upstream issue-ranking cron disabled on forks so it does not fail every two hours.
+  # schedule:
+  #   - cron: "43 */2 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -21,6 +21,7 @@ concurrency:
 
 jobs:
   update:
+    if: github.repository == 'Koimsurai/Arke'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

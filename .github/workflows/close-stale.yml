@@ -3,8 +3,9 @@
 name: close stale issues
 
 on:
-  schedule:
-    - cron: "17 3 * * *"
+  # Upstream stale-issue cron disabled on forks.
+  # schedule:
+  #   - cron: "17 3 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -20,6 +21,7 @@ concurrency:
 
 jobs:
   close:
+    if: github.repository == 'Koimsurai/Arke'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

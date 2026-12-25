@@ -1,3 +1,7 @@
+// Copyright (C) 2026 Koimsurai
+// SPDX-License-Identifier: AGPL-3.0-only
+// Additional terms under section 7 of the license: see NOTICE.
+
 //! File and folder icons: MintSheet v2 static SVGs in light and dark themes.
 //!
 //! Each icon was preprocessed from `modern-file-icons/final/svg` into static `light` and `dark`

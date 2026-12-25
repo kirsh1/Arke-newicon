@@ -141,10 +141,21 @@ Copy-Item -Path $outSetup -Destination $fixedSetup -Force
 $null = Write-Sha256File $fixedExe
 $null = Write-Sha256File $fixedSetup
 
-# Release notes
+# Release notes & localized changelogs (used by in-app What's New & update notice)
 $notesFileName = "arke-$version-notes.md"
 $notesPath = Join-Path $distDir $notesFileName
 [System.IO.File]::WriteAllText($notesPath, (Get-LatestChangelogNotes $version), [System.Text.UTF8Encoding]::new($false))
+
+$localizedChangelogs = @()
+foreach ($lang in @('zh-CN', 'zh-TW')) {
+    $srcChangelog = Join-Path $RepoRoot "CHANGELOG.$lang.md"
+    if (Test-Path $srcChangelog) {
+        $assetName = "arke-$version-changelog.$lang.md"
+        $dstPath = Join-Path $distDir $assetName
+        Copy-Item -Path $srcChangelog -Destination $dstPath -Force
+        $localizedChangelogs += @{ Path = $dstPath; Asset = $assetName }
+    }
+}
 
 # Sign assets when secret key is available
 $defaultKeyFile = Join-Path $env:USERPROFILE '.arke-newicon-minisign.key'
@@ -158,7 +169,7 @@ if ($env:MINISIGN_SECRET_KEY -or $env:MINISIGN_SECRET_KEY_FILE) {
         @{ Path = $fixedSetup; Asset = 'arke-setup.exe' },
         @{ Path = $fixedExe;   Asset = 'arke.exe' },
         @{ Path = $notesPath;  Asset = $notesFileName }
-    )
+    ) + $localizedChangelogs
     foreach ($item in $toSign) {
         cargo run -p xtask -- sign-file $item.Path $item.Asset $version
         if ($LASTEXITCODE -ne 0) {
