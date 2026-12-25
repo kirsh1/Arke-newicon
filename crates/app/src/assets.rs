@@ -192,14 +192,14 @@ pub(crate) fn tinted(icon: Icon, size: Pixels, color: impl Into<Hsla>) -> AnyEle
         Icon::Cloud => Some(FolderArt::Cloud),
         _ => None,
     };
-    if let Some(art) = modern_folder {
-        return crate::file_icons::folder(art, size);
-    }
     if icon == Icon::Zip {
         return crate::explorer::kind_icon(FileKind::Archive, size);
     }
     let color = color.into();
     let own = move || {
+        if let Some(art) = modern_folder {
+            return crate::file_icons::folder(art, size);
+        }
         crate::file_icons::place(icon, size).unwrap_or_else(|| {
             svg()
                 .path(icon.path())
@@ -209,6 +209,9 @@ pub(crate) fn tinted(icon: Icon, size: Pixels, color: impl Into<Hsla>) -> AnyEle
                 .into_any_element()
         })
     };
+    if icon == Icon::Folder {
+        return system_look::icon(|| SystemIcon::Folder, size, own);
+    }
     match known_folder_of(icon) {
         Some(folder) => system_look::icon(|| SystemIcon::Known(folder), size, own),
         None => own(),
