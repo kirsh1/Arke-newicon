@@ -33,7 +33,9 @@ private = { ignore = true }
 [advisories]
 version = 2
 unmaintained = "workspace"
-ignore = []
+ignore = [
+  { id = "RUSTSEC-2026-0724", reason = "Linux-only zbus 5 transitive dependency; accesskit_unix and atspi have no zbus 6 release yet" },
+]
 
 [bans]
 multiple-versions = "allow"

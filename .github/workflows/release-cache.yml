@@ -14,8 +14,9 @@ on:
       - rust-toolchain.toml
       - .cargo/config.toml
       - .github/workflows/release-cache.yml
-  schedule:
-    - cron: "0 20 * * 1,4"
+  # Disabled on fork: releases are built locally, not via upstream Actions release.yml.
+  # schedule:
+  #   - cron: "0 20 * * 1,4"
   workflow_dispatch:
 
 permissions:
@@ -29,6 +30,7 @@ concurrency:
 # jobs have none, so the keys match.
 jobs:
   cache:
+    if: github.repository == 'Koimsurai/Arke'
     runs-on: windows-latest
     strategy:
       matrix:
@@ -71,6 +73,7 @@ jobs:
 
   # The same for release.yml's build-linux: its container, key and target directory.
   cache-linux:
+    if: github.repository == 'Koimsurai/Arke'
     strategy:
       matrix:
         include:

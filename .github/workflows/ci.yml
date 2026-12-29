@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "0 19 * * *" # nightly run catches new advisories and records coverage
+  # Disabled on fork: nightly runs fail on unrelated Linux advisories or runner flakes when idle.
+  # schedule:
+  #   - cron: "0 19 * * *" # nightly run catches new advisories and records coverage
   workflow_dispatch:
 
 permissions:
